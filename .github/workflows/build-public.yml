@@ -37,8 +37,6 @@ jobs:
         rootfs:
           - server
           - desktop
-        kernel_provider:
-          - fslc-imx
 
     steps:
       # GitHub-hosted runners expose additional space under /mnt.
@@ -83,7 +81,6 @@ jobs:
       - name: Print build information
         run: |
           echo "Building ${{ matrix.machine }}:${{ matrix.rootfs }}"
-          echo "Kernel provider: ${{ matrix.kernel_provider }}"
           echo "flexbuild reference: ${{ inputs['flexbuild-ref'] }}"
 
       ############################################################
@@ -145,73 +142,80 @@ jobs:
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld host-dep
+            bld host-dep
           '
 
       - name: Build U-Boot
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml uboot
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml uboot
           '
 
       - name: Build Linux
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml linux
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml linux
           '
+
+      - name: Capture kernel version
+        id: kernel-version
+        run: |
+          version=$(docker exec "$CONTAINER_NAME" \
+            make -s --no-print-directory -C components_lsdk2412/linux/linux kernelversion)
+          echo "value=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build root filesystem
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml rfs
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml rfs
           '
 
       - name: Build applications
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml apps
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml apps
           '
 
       - name: Merge applications into rootfs
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml merge-apps
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml merge-apps
           '
 
       - name: Merge boot partition and rootfs
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml merge-bootpart-rfs
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml merge-bootpart-rfs
           '
 
       - name: Create recovery SD-card image
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml create-recovery-sdcard-image
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml create-recovery-sdcard-image
           '
 
       - name: Create UUU installer
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            UUU_ROOTFS_PREPARED=1 KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml create-uuu-installer
+            UUU_ROOTFS_PREPARED=1 bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml create-uuu-installer
           '
 
       - name: Create Debian release package
         id: release-package
         env:
-          RELEASE_PACKAGE_NAME: debian-bookworm-6.6.52_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-${{ matrix.kernel_provider }}-${{ steps.short-sha.outputs.value }}-release
+          RELEASE_PACKAGE_NAME: debian-bookworm-${{ steps.kernel-version.outputs.value }}_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-fslc-imx-${{ steps.short-sha.outputs.value }}-release
         run: |
           docker exec --env RELEASE_PACKAGE_NAME "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
-            KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml \
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml \
               -B "$RELEASE_PACKAGE_NAME" create-release-package
           '
           echo "filename=$RELEASE_PACKAGE_NAME.tar.zst" >> "$GITHUB_OUTPUT"
