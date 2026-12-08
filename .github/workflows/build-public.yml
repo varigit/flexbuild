@@ -44,9 +44,6 @@ jobs:
             rootfs: desktop
             kernel_provider: fslc-imx
             uuu: true
-          - machine: imx8mm-var-dart
-            rootfs: desktop
-            kernel_provider: imx
 
     steps:
       # GitHub-hosted runners expose additional space under /mnt.
