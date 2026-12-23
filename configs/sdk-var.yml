@@ -96,7 +96,7 @@ repo:
 
   uboot:
     url:  https://github.com/varigit/uboot-imx.git
-    commit: 5661fe93b84bd84377eb4d1cde6ff7654a808bc6
+    commit: 7d07e51cfdd14559984cf10ab79a3c418c15ae33
 
   rcw:
     url:  https://github.com/nxp-qoriq/rcw.git
