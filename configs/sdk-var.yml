@@ -74,17 +74,7 @@ CONFIG_PYTORCH: y
 
 VARSOM: y
 
-# Kernel provider selection (env KERNEL_PROVIDER: imx or fslc-imx)
-# The provider-specific LINUX_VERSION_EXTENSION values make `uname -r` show
-# either "imx" or "fslc-imx".
-KERNEL_PROVIDER_DEFAULT: fslc-imx
-KERNEL_PROVIDER_IMX_COMMIT: "670e95ebb5de629567015cf458766b72ed3e03dc"
-KERNEL_PROVIDER_FSLC_COMMIT: "3540d5c167a1aac366a60a1043cbe18b8e549eae"
-# These suffixes are appended to the kernel version (CONFIG_LOCALVERSION).
-KERNEL_PROVIDER_IMX_LINUX_VERSION_EXTENSION: "-imx"
-KERNEL_PROVIDER_FSLC_LINUX_VERSION_EXTENSION: "-fslc-imx"
-
-# Linux kernel version (overridden by kernel provider selection)
+# Linux kernel version suffix
 LINUX_VERSION_EXTENSION: -fslc-imx
 
 repo:
@@ -177,7 +167,7 @@ repo:
 # kernel and modules git repositories
   linux:
     url:  https://github.com/varigit/linux-imx.git
-    commit: "$KERNEL_PROVIDER_FSLC_COMMIT"
+    commit: 6165ba5f89b1ec1f888b7d26f3337e24ca8ba15b
 
   cryptodev_linux:
     url:  https://github.com/cryptodev-linux/cryptodev-linux.git
